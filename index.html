@@ -1,0 +1,627 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#121213">
+<title>WordAway</title>
+
+<style>
+:root {
+    --bg: #121213;
+    --text: #ffffff;
+    --border: #3a3a3c;
+    --tile: #121213;
+    --key: #818384;
+    --key-text: #ffffff;
+    --muted: #888;
+    --green: #538d4e;
+    --yellow: #b59f3b;
+    --grey: #3a3a3c;
+}
+
+body.light {
+    --bg: #ffffff;
+    --text: #222222;
+    --border: #d3d6da;
+    --tile: #ffffff;
+    --key: #d3d6da;
+    --key-text: #222222;
+    --muted: #777;
+    --grey: #787c7e;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: background .2s, color .2s;
+}
+
+header {
+    width: 100%;
+    height: 75px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+h1 {
+    font-size: 29px;
+    letter-spacing: 3px;
+    margin: 0;
+}
+
+h1 span {
+    color: var(--green);
+}
+
+#themeToggle {
+    position: absolute;
+    right: 20px;
+    width: 43px;
+    height: 43px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    font-size: 21px;
+    cursor: pointer;
+}
+
+main {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 12px;
+}
+
+#message {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: bold;
+    font-size: 16px;
+    padding: 8px;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: 6px;
+    width: min(340px, 85vw);
+    aspect-ratio: 5 / 6;
+    margin: 8px 0 25px;
+}
+
+.tile {
+    border: 2px solid var(--border);
+    background: var(--tile);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.tile.filled {
+    border-color: var(--muted);
+}
+
+.correct {
+    background: var(--green) !important;
+    border-color: var(--green) !important;
+    color: white !important;
+}
+
+.present {
+    background: var(--yellow) !important;
+    border-color: var(--yellow) !important;
+    color: white !important;
+}
+
+.absent {
+    background: var(--grey) !important;
+    border-color: var(--grey) !important;
+    color: white !important;
+}
+
+#keyboard {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.key-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+}
+
+.key {
+    flex: 1;
+    min-width: 0;
+    max-width: 48px;
+    height: clamp(44px, 7vw, 58px);
+    border: none;
+    border-radius: 5px;
+    background: var(--key);
+    color: var(--key-text);
+    font-size: clamp(12px, 2.5vw, 16px);
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.key.wide {
+    max-width: 75px;
+    font-size: 11px;
+}
+
+.key.correct,
+.key.present,
+.key.absent {
+    color: white;
+}
+
+#next {
+    display: none;
+    margin: 20px 0 10px;
+    padding: 14px 35px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#next:hover {
+    filter: brightness(1.15);
+}
+
+#retry {
+    display: none;
+    margin: 10px;
+    padding: 12px 22px;
+    background: var(--key);
+    color: var(--key-text);
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+footer {
+    margin-top: auto;
+    padding: 25px 10px 15px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-align: center;
+}
+
+@media(max-width: 400px) {
+    h1 { font-size: 24px; }
+
+    #themeToggle {
+        right: 9px;
+        width: 38px;
+        height: 38px;
+    }
+
+    #board { width: 82vw; }
+
+    .key-row { gap: 3px; }
+    .key { height: 46px; }
+}
+
+@media(min-width: 700px) {
+    #board { margin-top: 15px; }
+    #message { margin-top: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>WORD<span>AWAY</span></h1>
+    <button id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">☀</button>
+</header>
+
+<main>
+    <div id="message" aria-live="polite">Loading dictionary...</div>
+
+    <div id="board"></div>
+
+    <div id="keyboard"></div>
+
+    <button id="next" onclick="newGame()">NEXT WORD →</button>
+    <button id="retry" onclick="loadWords()">RETRY LOADING WORDS</button>
+</main>
+
+<footer>WORDAWAY · UNLIMITED WORD PUZZLES</footer>
+
+<script>
+
+// ==========================================
+// WORD LIST
+// ==========================================
+
+let answerList = [];
+let guessList = [];
+
+// ==========================================
+// GAME VARIABLES
+// ==========================================
+
+const ROWS = 6;
+const COLS = 5;
+
+let answer = "";
+let currentGuess = "";
+let currentRow = 0;
+let gameOver = false;
+let keyboardStates = {};
+
+const board = document.getElementById("board");
+const keyboard = document.getElementById("keyboard");
+const message = document.getElementById("message");
+const nextButton = document.getElementById("next");
+const retryButton = document.getElementById("retry");
+
+// ==========================================
+// LOAD DICTIONARY
+// ==========================================
+
+async function loadWords() {
+    message.textContent = "Loading dictionary...";
+    retryButton.style.display = "none";
+    nextButton.style.display = "none";
+
+    try {
+        // Fetch dictionary from same folder as HTML.
+        const dictionaryURL = new URL(
+            "words.txt",
+            window.location.href
+        );
+
+        const response = await fetch(dictionaryURL, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                `File not found (HTTP ${response.status}).`
+            );
+        }
+
+        const text = await response.text();
+
+        // Split comma-separated and line-separated words.
+        const words = text
+            .replace(/^\uFEFF/, "")
+            .split(/[\s,;]+/)
+            .map(word => word.trim().toLowerCase())
+            .filter(word => /^[a-z]{5}$/.test(word));
+
+        answerList = [...new Set(words)];
+        guessList = answerList;
+
+        if (answerList.length === 0) {
+            throw new Error(
+                "The file loaded, but no valid 5-letter words were found."
+            );
+        }
+
+        console.log("Dictionary loaded successfully!");
+        console.log("Valid words:", answerList.length);
+        console.log("Dictionary URL:", dictionaryURL.href);
+
+        newGame();
+
+    } catch (error) {
+        console.error("WordAway dictionary error:", error);
+
+        message.textContent = "Dictionary error: " + error.message;
+
+        retryButton.style.display = "block";
+
+        board.innerHTML = "";
+        keyboard.innerHTML = "";
+    }
+}
+
+// ==========================================
+// CREATE BOARD
+// ==========================================
+
+function createBoard() {
+    board.innerHTML = "";
+
+    for (let i = 0; i < ROWS * COLS; i++) {
+        const tile = document.createElement("div");
+
+        tile.className = "tile";
+        tile.id = "tile-" + i;
+
+        board.appendChild(tile);
+    }
+}
+
+// ==========================================
+// CREATE KEYBOARD
+// ==========================================
+
+function createKeyboard() {
+    keyboard.innerHTML = "";
+
+    const rows = [
+        [..."QWERTYUIOP"],
+        [..."ASDFGHJKL"],
+        ["ENTER", ..."ZXCVBNM", "⌫"]
+    ];
+
+    rows.forEach(row => {
+        const rowElement = document.createElement("div");
+        rowElement.className = "key-row";
+
+        row.forEach(letter => {
+            const button = document.createElement("button");
+
+            button.className = "key";
+            button.textContent = letter;
+
+            if (letter === "ENTER" || letter === "⌫") {
+                button.classList.add("wide");
+            }
+
+            button.onclick = () => {
+                if (letter === "ENTER") submitGuess();
+                else if (letter === "⌫") backspace();
+                else press(letter);
+            };
+
+            rowElement.appendChild(button);
+        });
+
+        keyboard.appendChild(rowElement);
+    });
+}
+
+// ==========================================
+// NEW GAME
+// ==========================================
+
+function newGame() {
+    if (!answerList.length) return;
+
+    answer = answerList[
+        Math.floor(Math.random() * answerList.length)
+    ].toUpperCase();
+
+    currentGuess = "";
+    currentRow = 0;
+    gameOver = false;
+    keyboardStates = {};
+
+    createBoard();
+    createKeyboard();
+
+    message.textContent = "Guess the 5-letter word!";
+
+    nextButton.style.display = "none";
+    retryButton.style.display = "none";
+
+    console.log("New answer selected:", answer);
+}
+
+// ==========================================
+// LETTER INPUT
+// ==========================================
+
+function press(letter) {
+    if (gameOver || currentGuess.length >= COLS) return;
+
+    currentGuess += letter.toUpperCase();
+
+    updateCurrentRow();
+}
+
+function backspace() {
+    if (gameOver) return;
+
+    currentGuess = currentGuess.slice(0, -1);
+
+    updateCurrentRow();
+}
+
+function updateCurrentRow() {
+    for (let i = 0; i < COLS; i++) {
+        const tile = document.getElementById(
+            `tile-${currentRow * COLS + i}`
+        );
+
+        tile.textContent = currentGuess[i] || "";
+        tile.classList.toggle("filled", !!currentGuess[i]);
+    }
+}
+
+// ==========================================
+// SUBMIT GUESS
+// ==========================================
+
+function submitGuess() {
+    if (gameOver) return;
+
+    if (currentGuess.length !== COLS) {
+        message.textContent = "Not enough letters!";
+        return;
+    }
+
+    if (!guessList.includes(currentGuess.toLowerCase())) {
+        message.textContent = "Word not in dictionary!";
+        return;
+    }
+
+    checkGuess();
+}
+
+// ==========================================
+// CHECK GUESS
+// ==========================================
+
+function checkGuess() {
+    const guess = currentGuess;
+    const result = Array(COLS).fill("absent");
+    const remaining = answer.split("");
+
+    // Exact matches first.
+    for (let i = 0; i < COLS; i++) {
+        if (guess[i] === answer[i]) {
+            result[i] = "correct";
+            remaining[i] = null;
+        }
+    }
+
+    // Then misplaced letters.
+    for (let i = 0; i < COLS; i++) {
+        if (result[i] === "correct") continue;
+
+        const index = remaining.indexOf(guess[i]);
+
+        if (index !== -1) {
+            result[i] = "present";
+            remaining[index] = null;
+        }
+    }
+
+    // Apply colors.
+    for (let i = 0; i < COLS; i++) {
+        const tile = document.getElementById(
+            `tile-${currentRow * COLS + i}`
+        );
+
+        tile.classList.add(result[i]);
+
+        updateKeyboard(guess[i], result[i]);
+    }
+
+    // Win.
+    if (guess === answer) {
+        message.textContent = "You got it! Congratulations!";
+        finishGame();
+        return;
+    }
+
+    currentRow++;
+    currentGuess = "";
+
+    // Lose.
+    if (currentRow === ROWS) {
+        message.textContent = `Game over! The answer was ${answer}.`;
+        finishGame();
+        return;
+    }
+
+    message.textContent = "Keep guessing!";
+}
+
+// ==========================================
+// KEYBOARD COLORS
+// ==========================================
+
+function updateKeyboard(letter, state) {
+    const priority = {
+        absent: 1,
+        present: 2,
+        correct: 3
+    };
+
+    if (
+        !keyboardStates[letter] ||
+        priority[state] > priority[keyboardStates[letter]]
+    ) {
+        keyboardStates[letter] = state;
+    }
+
+    document.querySelectorAll(".key").forEach(key => {
+        if (key.textContent === letter) {
+            key.classList.remove(
+                "correct", "present", "absent"
+            );
+
+            key.classList.add(keyboardStates[letter]);
+        }
+    });
+}
+
+// ==========================================
+// FINISH GAME
+// ==========================================
+
+function finishGame() {
+    gameOver = true;
+    nextButton.style.display = "block";
+}
+
+// ==========================================
+// PHYSICAL KEYBOARD
+// ==========================================
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        submitGuess();
+    } else if (event.key === "Backspace") {
+        backspace();
+    } else if (/^[a-zA-Z]$/.test(event.key)) {
+        press(event.key);
+    }
+});
+
+// ==========================================
+// THEME
+// ==========================================
+
+function toggleTheme() {
+    document.body.classList.toggle("light");
+
+    const isLight =
+        document.body.classList.contains("light");
+
+    document.getElementById("themeToggle").textContent =
+        isLight ? "☾" : "☀";
+}
+
+// ==========================================
+// START
+// ==========================================
+
+loadWords();
+
+</script>
+</body>
+</html>
